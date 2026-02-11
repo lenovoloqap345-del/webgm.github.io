@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Игра: Поймай квадрат PRO</title>
+
+<style>
+    /* Динамический градиентный фон */
+    @keyframes backgroundShift {
+        0% {background-position: 0% 50%;}
+        50% {background-position: 100% 50%;}
+        100% {background-position: 0% 50%;}
+    }
+
+    body {
+        margin: 0;
+        overflow: hidden;
+        height: 100vh;
+        background: linear-gradient(270deg, #1e3c72, #2a5298, #6dd5ed, #2193b0);
+        background-size: 400% 400%;
+        animation: backgroundShift 20s ease infinite;
+        font-family: Arial, sans-serif;
+    }
+
+    /* Счёт и таймер */
+    #score, #timer {
+        position: fixed;
+        top: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        color: white;
+        padding: 8px 18px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.6);
+        text-shadow: 0 0 8px #000;
+        user-select: none;
+        transition: transform 0.2s;
+    }
+
+    #score { left: 20px; }
+    #timer { right: 20px; }
+
+    /* Цель */
+    #target {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(45deg, #ff4e50, #c0392b);
+        cursor: pointer;
+        box-shadow: 0 0 20px rgba(255,0,0,0.7), 0 0 40px rgba(255,0,0,0.5) inset;
+        animation: appear 0.3s ease-out, pulse 1s infinite alternate;
+        transition: transform 0.1s, width 0.1s, height 0.1s, background 0.5s;
+    }
+
+    #target:hover {
+        transform: scale(1.2) rotate(10deg);
+    }
+
+    @keyframes appear {
+        from { transform: scale(0); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        100% { transform: scale(1.1); }
+    }
+
+    /* Эффект попадания */
+    .hit-effect {
+        position: absolute;
+        border-radius: 5px;
+        background: linear-gradient(45deg, yellow, orange, red);
+        animation: explode 0.5s forwards;
+        pointer-events: none;
+        box-shadow: 0 0 15px yellow, 0 0 30px orange;
+    }
+
+    @keyframes explode {
+        0% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(3); opacity: 0; }
+    }
+</style>
+</head>
+<body>
+
+<div id="score">Очки: 0</div>
+<div id="timer">Время: 60</div>
+<div id="target"></div>
+
+<audio id="hitSound" src="https://www.soundjay.com/button/sounds/button-16.mp3"></audio>
+
+<script>
+    const target = document.getElementById("target");
+    const scoreDisplay = document.getElementById("score");
+    const timerDisplay = document.getElementById("timer");
+    const hitSound = document.getElementById("hitSound");
+
+    let score = 0;
+    const timeLimit = 1000; // цель меняется каждую секунду
+    let targetTimer;
+    let gameTime = 60; // 60 секунд
+    let gameInterval;
+
+    function random(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function randomColor() {
+        const colors = ["#ff4e50", "#f39c12", "#2ecc71", "#9b59b6", "#3498db", "#e74c3c", "#8e44ad"];
+        return colors[random(0, colors.length-1)];
+    }
+
+    function moveTarget() {
+        const size = random(30, 80);
+        target.style.width = size + "px";
+        target.style.height = size + "px";
+
+        const maxX = window.innerWidth - size;
+        const maxY = window.innerHeight - size;
+
+        target.style.left = random(0, maxX) + "px";
+        target.style.top = random(0, maxY) + "px";
+
+        target.style.background = `linear-gradient(45deg, ${randomColor()}, ${randomColor()})`;
+
+        target.style.animation = "none";
+        void target.offsetWidth; 
+        target.style.animation = "appear 0.3s ease-out, pulse 1s infinite alternate";
+
+        clearTimeout(targetTimer);
+        targetTimer = setTimeout(moveTarget, timeLimit);
+    }
+
+    function createHitEffect(x, y, size) {
+        const effect = document.createElement("div");
+        effect.classList.add("hit-effect");
+        effect.style.width = size + "px";
+        effect.style.height = size + "px";
+        effect.style.left = x + "px";
+        effect.style.top = y + "px";
+        document.body.appendChild(effect);
+        setTimeout(() => effect.remove(), 500);
+    }
+
+    function startGame() {
+        moveTarget();
+        gameInterval = setInterval(() => {
+            gameTime--;
+            timerDisplay.textContent = "Время: " + gameTime;
+
+            // Пульсация таймера
+            timerDisplay.style.transform = "scale(1.2)";
+            setTimeout(() => timerDisplay.style.transform = "scale(1)", 150);
+
+            if (gameTime <= 0) {
+                clearInterval(gameInterval);
+                clearTimeout(targetTimer);
+                target.style.display = "none";
+                alert("Игра окончена! Ваши очки: " + score);
+            }
+        }, 1000);
+    }
+
+    target.addEventListener("click", () => {
+        score++;
+        scoreDisplay.textContent = "Очки: " + score;
+
+        scoreDisplay.style.transform = "scale(1.2)";
+        setTimeout(() => scoreDisplay.style.transform = "scale(1)", 150);
+
+        createHitEffect(target.offsetLeft, target.offsetTop, target.offsetWidth);
+
+        // Воспроизведение звука
+        hitSound.currentTime = 0;
+        hitSound.play();
+
+        moveTarget();
+    });
+
+    startGame();
+</script>
+
+</body>
+</html>
